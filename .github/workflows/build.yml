@@ -1,5 +1,7 @@
 name: Build APK
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -10,7 +12,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.9 }
       - run: gradle assembleDebug --no-daemon
+      - run: ls -R app/build/outputs/apk
       - uses: actions/upload-artifact@v4
         with:
           name: ProjectTrack-APK
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - name: Publish APK to Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "v3.3-${{ github.run_number }}" app/build/outputs/apk/debug/app-debug.apk --title "Project Track APK build ${{ github.run_number }}" --notes "Debug APK build"
